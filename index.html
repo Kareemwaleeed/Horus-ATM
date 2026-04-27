@@ -20,7 +20,7 @@
 <div id="atm-box">
     <h2 id="main-title">HORUS BANK ATM</h2>
     
-    <div id="entry-screen" class="hidden">
+    <div id="entry-screen">
         <button class="full-btn" onclick="showScreen('admin-login')">Admin Mode (Manager)</button>
         <button class="full-btn" onclick="showScreen('login-screen')">Customer Mode (User)</button>
     </div>
@@ -65,6 +65,7 @@
             <button id="btn-withdraw" onclick="showAmount('Withdraw')">Withdraw</button>
             <button id="btn-transfer" onclick="showScreen('transfer-screen')">Transfer</button>
             <button id="btn-change-pass" onclick="requestChangePass()">Change Pass</button>
+            <button id="btn-extras" class="full-btn" style="background:#1e293b; color:#10b981; border:1px solid #10b981" onclick="showScreen('extra-services')">Other Options</button>
         </div>
         <button id="btn-exit" class="full-btn" style="background:#ef4444; color:white; margin-top:10px;" onclick="showScreen('entry-screen')">EXIT</button>
     </div>
@@ -74,6 +75,11 @@
         <button onclick="finishAction(100)">100</button>
         <button onclick="finishAction(500)">500</button>
         <button onclick="finishAction(1000)">1000</button>
+        <div style="margin-top:10px; border-top: 1px solid #10b981; padding-top:10px;">
+            <p id="custom-amt-text">Custom Amount (Must be Even)</p>
+            <input type="number" id="custom-amt-input" placeholder="Amount">
+            <button id="btn-submit-custom" class="full-btn" onclick="processCustomAmount()">Submit</button>
+        </div>
         <button id="btn-back-amt" onclick="showScreen('action-screen')">Back</button>
     </div>
 
@@ -83,6 +89,13 @@
         <input type="number" id="transfer-amount" placeholder="Amount">
         <button id="btn-transfer-now" onclick="executeTransfer()">Transfer Now</button>
         <button id="btn-back-trans" onclick="showScreen('action-screen')">Back</button>
+    </div>
+
+    <div id="extra-services" class="hidden">
+        <h3 id="extra-title">Extra Services</h3>
+        <button class="full-btn" onclick="extraPrompt('Vodafone Cash')">Vodafone Cash</button>
+        <button class="full-btn" onclick="extraPrompt('InstaPay')">InstaPay Number</button>
+        <button id="btn-back-extra" class="full-btn" style="background:#64748b" onclick="showScreen('action-screen')">Back</button>
     </div>
 
     <div id="status" class="hidden"></div>
@@ -125,16 +138,44 @@
         else { alert("Login Failed!"); attempts++; if(attempts >= 3) location.reload(); }
     }
 
+    // وظيفة تغيير اللغة وترجمة الواجهة بالكامل
     function setLang(l) {
         currentLang = l;
         showScreen('action-screen');
         updateBalanceDisplay();
+
         if (l === 'ar') {
             document.getElementById('welcome-msg').innerText = "أهلاً بك يا " + currentUser.id;
+            document.getElementById('btn-deposit').innerText = "إيداع";
+            document.getElementById('btn-withdraw').innerText = "سحب";
+            document.getElementById('btn-transfer').innerText = "تحويل";
+            document.getElementById('btn-change-pass').innerText = "تغيير كلمة المرور";
+            document.getElementById('btn-extras').innerText = "خيارات أخرى";
             document.getElementById('btn-exit').innerText = "خروج";
+            document.getElementById('custom-amt-text').innerText = "مبلغ مخصص (يجب أن يكون زوجي)";
+            document.getElementById('btn-submit-custom').innerText = "تأكيد";
+            document.getElementById('btn-back-amt').innerText = "رجوع";
+            document.getElementById('btn-back-trans').innerText = "رجوع";
+            document.getElementById('btn-back-extra').innerText = "رجوع";
+            document.getElementById('transfer-title').innerText = "تحويل الأموال";
+            document.getElementById('btn-transfer-now').innerText = "حول الآن";
+            document.getElementById('extra-title').innerText = "خدمات إضافية";
         } else {
             document.getElementById('welcome-msg').innerText = "Welcome " + currentUser.id;
+            document.getElementById('btn-deposit').innerText = "Deposit";
+            document.getElementById('btn-withdraw').innerText = "Withdraw";
+            document.getElementById('btn-transfer').innerText = "Transfer";
+            document.getElementById('btn-change-pass').innerText = "Change Pass";
+            document.getElementById('btn-extras').innerText = "Other Options";
             document.getElementById('btn-exit').innerText = "EXIT";
+            document.getElementById('custom-amt-text').innerText = "Custom Amount (Must be Even)";
+            document.getElementById('btn-submit-custom').innerText = "Submit";
+            document.getElementById('btn-back-amt').innerText = "Back";
+            document.getElementById('btn-back-trans').innerText = "Back";
+            document.getElementById('btn-back-extra').innerText = "Back";
+            document.getElementById('transfer-title').innerText = "Transfer Money";
+            document.getElementById('btn-transfer-now').innerText = "Transfer Now";
+            document.getElementById('extra-title').innerText = "Extra Services";
         }
     }
 
@@ -144,18 +185,36 @@
 
     function showAmount(type) {
         currentAction = type;
-        document.getElementById('amount-title').innerText = type;
+        let title = type;
+        if(currentLang === 'ar') title = (type === 'Deposit' ? 'إيداع' : 'سحب');
+        document.getElementById('amount-title').innerText = title;
         showScreen('amount-screen');
+    }
+
+    function processCustomAmount() {
+        let amt = parseInt(document.getElementById('custom-amt-input').value);
+        if (isNaN(amt) || amt <= 0) return alert(currentLang === 'ar' ? "أدخل مبلغ صحيح!" : "Enter valid amount!");
+        if (amt % 2 !== 0) return alert(currentLang === 'ar' ? "خطأ: يجب أن يكون المبلغ زوجياً!" : "Error: Amount must be EVEN!");
+        finishAction(amt);
     }
 
     function finishAction(amt) {
         if (currentAction === 'Withdraw') {
-            if (currentUser.balance < amt) return alert("Insufficient Funds!");
+            if (currentUser.balance < amt) return alert(currentLang === 'ar' ? "رصيد غير كافٍ!" : "Insufficient Funds!");
             currentUser.balance -= amt;
         } else { currentUser.balance += amt; }
-        alert("Success! New Balance: " + currentUser.balance);
+        alert(currentLang === 'ar' ? "تمت العملية بنجاح! الرصيد الجديد: " + currentUser.balance : "Success! New Balance: " + currentUser.balance);
         updateBalanceDisplay();
         showScreen('action-screen');
+    }
+
+    function requestChangePass() {
+        let msg1 = (currentLang === 'ar' ? "أدخل كلمة مرور الأدمن للتأكيد:" : "Enter Admin Password to confirm:");
+        let msg2 = (currentLang === 'ar' ? "أدخل كلمة المرور الجديدة:" : "Enter New Password:");
+        if(prompt(msg1) === adminPass) {
+            let np = prompt(msg2);
+            if(np) { currentUser.pass = np; alert(currentLang === 'ar' ? "تم التغيير بنجاح!" : "Changed successfully!"); showScreen('entry-screen'); }
+        } else { alert("Access Denied!"); }
     }
 
     function executeTransfer() {
@@ -164,14 +223,15 @@
         let target = accounts.find(a => a.id === tid);
         if(target && tamt > 0 && currentUser.balance >= tamt) {
             currentUser.balance -= tamt; target.balance += tamt;
-            alert("Transfer Successful!");
+            alert(currentLang === 'ar' ? "تم التحويل بنجاح!" : "Transfer Successful!");
             updateBalanceDisplay(); showScreen('action-screen');
         } else { alert("Failed!"); }
     }
 
-    // --- السطر اللي بيشغل الكود في VS Code ---
-    showScreen('entry-screen');
-
+    function extraPrompt(s) {
+        let phone = prompt(currentLang === 'ar' ? "أدخل الرقم لخدمة " + s : "Enter number for " + s);
+        if(phone) alert(currentLang === 'ar' ? "جاري المعالجة..." : "Processing...");
+    }
 </script>
 
 </body>
